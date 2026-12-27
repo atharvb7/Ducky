@@ -55,7 +55,8 @@ into the ESP32. EN goes to GND. C0-C12 go to the servos' angle wires (a wire sol
 - **VCC is a 5 V input**; the logic pins are 3.3 V. The pins marked SDA_5V and SCL_5V are 5 V: never connect them to the ESP32.
 - On the desk: power it from its own micro-USB and connect only **TX1 → GPIO 16** and **GND → GND**. Then leave VCC unconnected.
 - By the data sheet, TX1 is the command port at 115200 baud and IOB8 only a log output at 57600. Measured on IOB8 (2026-12-27): something
-  at 57600 that is not the command code. The kit's USB carries the clean codes at 115200. TX1 itself still has to be confirmed.
+  at 57600 that is not the command code. The kit's USB carries the clean codes at 115200. TX1 confirmed 2026-12-27: wake word, "light on" and "light off" all
+  arrive on GPIO 16 at 115200, 9 of 9, and move the duck.
 - Factory wake word: "Hey Pudding". Codes: `5A cc 00 00 ss`, ss = sum of the first four bytes. cc 00 = wake word, 01 = stopped listening,
   27 = "turn on the light", 28 = "turn off the light".
 - Own phrases are made on voice.ai-thinker.com (needs an account) and loaded over its USB with Ai-Thinker's update tool.

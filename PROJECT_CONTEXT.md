@@ -336,7 +336,8 @@ Goal: talk freely with the duck, no laptop and no own server. It needs Wi-Fi wit
 the offline commands, quacks and stored sentences still work.
 - **Claude's API takes text and images and returns text only.** Hearing and speaking need another service. Google's Gemini API has all three
   (audio in, answer, speech out: 24 kHz 16-bit mono, can be streamed) with one key and a free tier. Claude can be the brain later, with a second key.
-- **The VC-02 can't pass on free speech**, only its fixed commands. It stays the offline ear: wake word and movement commands.
+- **The VC-02 can't pass on free speech**, only its fixed commands. The maker states "No recording supported"
+  (docs.ai-thinker.com, VC page), so its microphone can't be reused by program; a separate digital microphone is needed. It stays the offline ear: wake word and movement commands.
 - **The ESP32-CAM becomes the voice board**: it has Wi-Fi and extra memory, and the main ESP32 stays free for balance. To buy: INMP441
   microphone and MAX98357A amplifier. Pin idea, to be tested: shared clocks 14 and 15, amplifier data 13, microphone data 2; SD slot empty;
   GPIO 16 belongs to its memory; GPIO 12 must be low at start.
@@ -346,7 +347,7 @@ the offline commands, quacks and stored sentences still work.
   allowed action (walk, stop, dance, kick, wave). Movement only from that fixed list. No listening while it speaks.
 - **Wake word**: the owner wants "Ducky" (2026-12-27); suggested form "Hey Ducky", because very short wake words trigger by accident. It needs a new
   program for the VC-02 (Ai-Thinker website, Windows tool), after the current voice wire is proven.
-- **Duck voice**: normal speech made higher, nasal and raspy, with quacks around it: `duck13/voice/`. Own sound, not a copy of a cartoon duck.
+- **Duck voice**: normal speech made higher, nasal and raspy, with quacks around it: `duck13/voice/`. Chosen by the owner 2026-12-27: **3a (clear)**. Own sound, not a copy of a cartoon duck.
 - **The API key is never written into a file or the repo (public).** It is typed over USB once and stored in the board's flash. Use a separate key with
   a low spending limit; whoever holds the robot could read it out.
 
