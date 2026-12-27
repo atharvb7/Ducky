@@ -35,7 +35,7 @@ The ESP32 drives all 13 servos itself. Every usable output pin is taken.
 | GPIO 4, 13, 17, 18, 19, 23, 25, 26 | the 8 big leg servos (MG996R): these pins stay quiet at start-up |
 | GPIO 2, 5, 12, 14, 15 | the 5 small servos (3 SG90, 2 MG90S): these may twitch at start-up |
 | GPIO 21, 22 | display and MPU6050 |
-| GPIO 34 | VC-02 IOB8 (the ESP32 only listens) |
+| GPIO 34 | VC-02 TX1 (the ESP32 only listens) |
 | GPIO 35 | HC-SR501 |
 | GPIO 16, 27, 32, 33 | multiplexer S0, S1, S2, S3 |
 | GPIO 36 (VP) | multiplexer SIG: the angles of all 13 servos, one after the other |
@@ -53,9 +53,9 @@ into the ESP32. EN goes to GND. C0-C12 go to the servos' angle wires (a wire sol
 ## VC-02-Kit ("NodeMCU-Series VC-01/02-Kit")
 
 - **VCC is a 5 V input**; the logic pins are 3.3 V. The pins marked SDA_5V and SCL_5V are 5 V: never connect them to the ESP32.
-- On the desk: power it from its own micro-USB and connect only **IOB8 → GPIO 16** and **GND → GND**. Then leave VCC unconnected.
-- The factory program's codes come out on UART0: the kit's USB (measured) and, by the data sheet, the IOB8 pin. 115200 baud.
-  Whether TX1 sends them too is unknown: the first test of TX1 was made with a program error that left the ESP32 deaf on GPIO 16.
+- On the desk: power it from its own micro-USB and connect only **TX1 → GPIO 16** and **GND → GND**. Then leave VCC unconnected.
+- By the data sheet, TX1 is the command port at 115200 baud and IOB8 only a log output at 57600. Measured on IOB8 (2026-12-27): something
+  at 57600 that is not the command code. The kit's USB carries the clean codes at 115200. TX1 itself still has to be confirmed.
 - Factory wake word: "Hey Pudding". Codes: `5A cc 00 00 ss`, ss = sum of the first four bytes. cc 00 = wake word, 01 = stopped listening,
   27 = "turn on the light", 28 = "turn off the light".
 - Own phrases are made on voice.ai-thinker.com (needs an account) and loaded over its USB with Ai-Thinker's update tool.

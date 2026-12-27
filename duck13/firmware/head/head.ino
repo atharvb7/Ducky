@@ -310,7 +310,7 @@ void onVoiceFrame(const uint8_t *b, int n) {
   bool junk = n < 2;                                   // line noise (VC-02 unplugged / booting): 1 byte, all FF or 00
   for (int i = 0; i < n && !junk; i++) if (b[i] != 0xFF && b[i] != 0x00) break; else if (i == n - 1) junk = true;
   if (junk) return;
-  // VC-02 factory program (measured 2026-12-27, on its IOB8 pin): 5A <command> 00 00 <sum of the four>
+  // VC-02 factory program (measured 2026-12-27, on its USB): 5A <command> 00 00 <sum of the four>
   if (n == 5 && b[0] == 0x5A) {
     if ((uint8_t)(b[0] + b[1] + b[2] + b[3]) != b[4]) { Serial.println("[voice] damaged code ignored"); return; }
     if (b[1] == 0x00) { Serial.println("[voice] wake word"); touch(); if (!script) setMood(SURPRISED, 1200); gazeTX = gazeTY = 0; nextSaccade = millis() + 4000; return; }
@@ -319,6 +319,7 @@ void onVoiceFrame(const uint8_t *b, int n) {
   String hex = hexOf(b, n);
   lastFrame = hex;
   String act = prefs.getString(voiceKey(hex).c_str(), "");
+  if (!act.length() && n == 5 && b[0] == 0x5A) act = b[1] == 0x27 ? "hello" : b[1] == 0x28 ? "sleep" : "";   // factory "turn on / off the light", until our own commands are loaded
   Serial.printf("[voice] frame %s -> %s\n", hex.c_str(), act.length() ? act.c_str() : "(unknown: type 'learn <action>')");
   if (act.length()) doAction(act);                     // unknown codes do nothing: a loose wire can send any
 }

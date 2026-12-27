@@ -340,7 +340,7 @@ the offline commands, quacks and stored sentences still work.
 - **The ESP32-CAM becomes the voice board**: it has Wi-Fi and extra memory, and the main ESP32 stays free for balance. To buy: INMP441
   microphone and MAX98357A amplifier. Pin idea, to be tested: shared clocks 14 and 15, amplifier data 13, microphone data 2; SD slot empty;
   GPIO 16 belongs to its memory; GPIO 12 must be low at start.
-- Wires between the boards: VC-02 IOB8 goes to the main ESP32 (34) and to the CAM's RX (3); CAM TX (1) goes to main ESP32 GPIO 39, its last free pin.
+- Wires between the boards: VC-02 TX1 goes to the main ESP32 (34) and to the CAM's RX (3); CAM TX (1) goes to main ESP32 GPIO 39, its last free pin.
   Unplug both from the CAM while flashing it.
 - Flow: wake word -> quack at once -> record until silence -> service -> speech with duck effect -> speaker; the answer may also name one
   allowed action (walk, stop, dance, kick, wave). Movement only from that fixed list. No listening while it speaks.
