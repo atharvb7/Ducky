@@ -1,5 +1,7 @@
 # Duck13 head demo: wiring
 
+Before and during assembly, go through [CHECKLIST.md](CHECKLIST.md).
+
 Stage 1 uses only the parts already on hand: ESP32, ESP32-CAM, 3× SG90, 1.3" OLED (SH1106, I2C), VC-02 voice kit, HC-SR501 motion sensor, MPU6050 (GY-521), 18650 cell.
 The code is the same code the full robot will run; legs (MG996R/MG90S) plug in later.
 
