@@ -35,7 +35,7 @@ The ESP32 drives all 13 servos itself. Every usable output pin is taken.
 | GPIO 4, 13, 17, 18, 19, 23, 25, 26 | the 8 big leg servos (MG996R): these pins stay quiet at start-up |
 | GPIO 2, 5, 12, 14, 15 | the 5 small servos (3 SG90, 2 MG90S): these may twitch at start-up |
 | GPIO 21, 22 | display and MPU6050 |
-| GPIO 34 | VC-02 TX1 (the ESP32 only listens; the VC-02's RX1 stays unconnected) |
+| GPIO 34 | VC-02 IOB8 (the ESP32 only listens) |
 | GPIO 35 | HC-SR501 |
 | GPIO 16, 27, 32, 33 | multiplexer S0, S1, S2, S3 |
 | GPIO 36 (VP) | multiplexer SIG: the angles of all 13 servos, one after the other |
@@ -53,8 +53,10 @@ into the ESP32. EN goes to GND. C0-C12 go to the servos' angle wires (a wire sol
 ## VC-02-Kit ("NodeMCU-Series VC-01/02-Kit")
 
 - **VCC is a 5 V input**; the logic pins are 3.3 V. The pins marked SDA_5V and SCL_5V are 5 V: never connect them to the ESP32.
-- On the desk: power it from its own micro-USB and connect only **TX1 → GPIO 16** and **GND → GND**. Then leave VCC unconnected.
-- UART1 (TX1/RX1) runs at 115200 baud, which the head firmware already uses.
+- On the desk: power it from its own micro-USB and connect only **IOB8 → GPIO 16** and **GND → GND**. Then leave VCC unconnected.
+- **The factory program sends nothing on TX1.** Its codes come out on UART0: the kit's USB and, by the data sheet, the IOB8 pin. 115200 baud.
+- Factory wake word: "Hey Pudding". Codes: `5A cc 00 00 ss`, ss = sum of the first four bytes. cc 00 = wake word, 01 = stopped listening,
+  27 = "turn on the light", 28 = "turn off the light".
 - Own phrases are made on voice.ai-thinker.com (needs an account) and loaded over its USB with Ai-Thinker's update tool.
 - **Its speaker is rectangular with two screw ears, not a round 40 mm one.** The belly cradle in the print is made for a round speaker:
   measure it and check the fit before `odm_body_middle_bottom` is printed.
