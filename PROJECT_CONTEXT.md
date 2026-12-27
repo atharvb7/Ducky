@@ -59,6 +59,16 @@ The single file to read before working on this project. It covers what the robot
 
 ---
 
+### 3b. Measured on the real parts (2026-12-27)
+
+- **Power:** 12 V 2 A adapter → the 12 A buck set to 6.0 V. Steady with one MG996R. Enough for one big servo at a time only.
+- **MG996R no. 1 at 6 V:** lifted 500 g at 7–8 cm (about 3.8 kg·cm) three times and 1 kg at 8 cm (8 kg·cm = 0.78 Nm) once, slowly and
+  smoothly, with a pencil as the arm (seen by the owner, home-made setup). Getting up needed about 0.78 Nm in simulation, so this is just
+  enough; the reserve and the other 7 servos are not measured.
+- **Reaction time:** not measured yet. Firmware command `lag1` times it with the MPU6050 taped to the servo's arm.
+
+---
+
 ## 4. What was done (history)
 
 ### 4.1 Early designs (superseded, kept for reference)

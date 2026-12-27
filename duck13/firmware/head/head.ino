@@ -10,6 +10,7 @@
 //   codes / forget        list / clear learned voice codes
 //   i2c                   list I2C devices found (OLED 0x3C, MPU6050 0x68)
 //   imu                   print tilt (roll/pitch, degrees) and acceleration
+//   lag<0|1|2>            time a servo's reaction with the MPU6050 taped to its arm (swings 75-105 degrees, no load!)
 //   status
 
 #include <Arduino.h>
@@ -195,6 +196,34 @@ void imuReact(uint32_t now) {
   }
 }
 
+// how long after a command does the servo's arm start to move, and how fast does it get?  MPU6050 taped to the arm.
+float gyroMag() {
+  Wire.beginTransmission(MPU); Wire.write(0x43);
+  if (Wire.endTransmission(false) != 0 || Wire.requestFrom(MPU, (uint8_t)6) != 6) return -1;
+  float g[3]; for (int i = 0; i < 3; i++) { int16_t v = (Wire.read() << 8); v |= Wire.read(); g[i] = v / 16.4f; }
+  return sqrtf(g[0] * g[0] + g[1] * g[1] + g[2] * g[2]);
+}
+
+void lagTest(int i) {
+  if (!imuOk) { Serial.println("[lag] MPU6050 not found"); return; }
+  mpuWrite(0x1A, 0x00); mpuWrite(0x1B, 0x18);          // fastest filter, +-2000 deg/s
+  Serial.println("[lag] move,start_ms,t90_ms,peak_deg_s,travel_deg");
+  servo[i].write(75); delay(1500);
+  for (int k = 0; k < 12; k++) {
+    int to = k % 2 ? 75 : 105; delay(900 + random(0, 21));                      // random moment in the 20 ms pulse cycle
+    float base = 0; for (int j = 0; j < 100; j++) { base += gyroMag() / 100; delay(1); }
+    static float w[600]; static uint16_t t[600]; int n = 0; uint32_t t0 = micros(); servo[i].write(to);
+    while (micros() - t0 < 500000 && n < 600) { float g = gyroMag(); w[n] = g < 0 ? 0 : max(0.0f, g - base); t[n++] = (micros() - t0) / 100; }
+    float peak = 0, ang = 0; int st = -1; for (int j = 0; j < n; j++) peak = max(peak, w[j]);
+    for (int j = 2; j < n && st < 0; j++) if (w[j] > 25 && w[j - 1] > 25 && w[j - 2] > 25) st = j - 2;
+    for (int j = 1; j < n; j++) ang += w[j] * (t[j] - t[j - 1]) * 1e-4f;
+    float a = 0, t90 = -1; for (int j = 1; j < n && t90 < 0; j++) { a += w[j] * (t[j] - t[j - 1]) * 1e-4f; if (a > 0.9f * ang) t90 = t[j] * 0.1f; }
+    Serial.printf("[lag] %d->%d,%.1f,%.1f,%.0f,%.1f\n", 180 - to, to, st < 0 ? -1.0f : t[st] * 0.1f, t90, peak, ang);
+  }
+  servo[i].write(90); mpuWrite(0x1A, 0x03); mpuWrite(0x1B, 0x00); shakeE = 0;
+  Serial.println("[lag] done");
+}
+
 void i2cScan() {
   String found;
   for (uint8_t a = 1; a < 127; a++) {
@@ -255,6 +284,8 @@ void handleLine(String l) {
     int i = cmd[1] - '0';
     if (i >= 0 && i < 3) { if (i == 0) { headFollow = false; yawT = YAW_CENTER - constrain(arg.toFloat(), 0, 180); }
                            else { servo[i].write(constrain(arg.toInt(), 0, 180) + TRIM[i]); Serial.printf("[servo] s%d -> %d\n", i, (int)constrain(arg.toInt(), 0, 180)); } }
+  } else if (cmd.length() == 4 && cmd.startsWith("lag") && cmd[3] >= '0' && cmd[3] <= '2') {
+    lagTest(cmd[3] - '0');
   } else if (cmd == "act") {
     if (!doAction(arg)) Serial.println("unknown action");
   } else if (cmd == "learn") {
