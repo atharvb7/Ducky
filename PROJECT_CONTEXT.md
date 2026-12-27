@@ -331,6 +331,23 @@ Follow `PRINT_GUIDE.md` section 7 for the exact order; `Duck13_assembly.html` sh
 3. Run the policy **on the ESP32**: export the MLP to C (about 30 k weights) and run it at 50 Hz. The fallback is running it on the laptop over Wi-Fi.
 4. First tests on a harness or string. Tune the trims, then free walking on a flat floor.
 
+### Phase F2: talking (owner's request 2026-12-27; planned, nothing of it built or tested on hardware yet)
+Goal: talk freely with the duck, no laptop and no own server. It needs Wi-Fi with internet (a phone hotspot is enough). Without internet
+the offline commands, quacks and stored sentences still work.
+- **Claude's API takes text and images and returns text only.** Hearing and speaking need another service. Google's Gemini API has all three
+  (audio in, answer, speech out: 24 kHz 16-bit mono, can be streamed) with one key and a free tier. Claude can be the brain later, with a second key.
+- **The VC-02 can't pass on free speech**, only its fixed commands. It stays the offline ear: wake word and movement commands.
+- **The ESP32-CAM becomes the voice board**: it has Wi-Fi and extra memory, and the main ESP32 stays free for balance. To buy: INMP441
+  microphone and MAX98357A amplifier. Pin idea, to be tested: shared clocks 14 and 15, amplifier data 13, microphone data 2; SD slot empty;
+  GPIO 16 belongs to its memory; GPIO 12 must be low at start.
+- Wires between the boards: VC-02 IOB8 goes to the main ESP32 (34) and to the CAM's RX (3); CAM TX (1) goes to main ESP32 GPIO 39, its last free pin.
+  Unplug both from the CAM while flashing it.
+- Flow: wake word -> quack at once -> record until silence -> service -> speech with duck effect -> speaker; the answer may also name one
+  allowed action (walk, stop, dance, kick, wave). Movement only from that fixed list. No listening while it speaks.
+- **Duck voice**: normal speech made higher, nasal and raspy, with quacks around it: `duck13/voice/`. Own sound, not a copy of a cartoon duck.
+- **The API key is never written into a file or the repo (public).** It is typed over USB once and stored in the board's flash. Use a separate key with
+  a low spending limit; whoever holds the robot could read it out.
+
 ### Phase G: Fridayy integration and the demo
 1. The laptop (Fridayy) gets the camera stream and robot state, and sends walk velocity, head moves and moods.
 2. The VC-02 handles offline wake words; Fridayy can add richer voice through the laptop.
