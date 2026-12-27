@@ -33,15 +33,29 @@ The ESP32 drives all 13 servos itself. Every usable output pin is taken.
 | GPIO 4, 13, 17, 18, 19, 23, 25, 26 | the 8 big leg servos (MG996R): these pins stay quiet at start-up |
 | GPIO 2, 5, 12, 14, 15 | the 5 small servos (3 SG90, 2 MG90S): these may twitch at start-up |
 | GPIO 21, 22 | display and MPU6050 |
-| GPIO 16 | VC-02 TX (the ESP32 only listens; the VC-02's RX stays unconnected, which frees GPIO 17) |
-| GPIO 27 | HC-SR501 |
-| GPIO 32, 33, 34, 35, 36 (VP), 39 (VN) | angle readings from 6 leg servos |
+| GPIO 34 | VC-02 TX1 (the ESP32 only listens; the VC-02's RX1 stays unconnected) |
+| GPIO 35 | HC-SR501 |
+| GPIO 16, 27, 32, 33 | multiplexer S0, S1, S2, S3 |
+| GPIO 36 (VP) | multiplexer SIG: the angles of all 13 servos, one after the other |
+| GPIO 39 (VN) | free, input only |
+
+The multiplexer is a 16-channel board (V599, CD74HC4067 type). Power it from **3V3**, never 5 V or 6 V, because its SIG pin goes straight
+into the ESP32. EN goes to GND. C0-C12 go to the servos' angle wires (a wire soldered to the middle pin of the potentiometer inside each servo).
 
 - **Never use the pins marked CLK, CMD, SD0, SD1, SD2, SD3** (GPIO 6-11): they belong to the ESP32's own memory.
 - GPIO 0 is the boot button's pin and must not be pulled low at start-up; leave it free. GPIO 12 must be low at start-up:
   if the board won't boot with that servo connected, check this pin first.
 - The head demo above keeps its own pins until the legs are built; the small servos move then.
 - Servo power never goes through the ESP32 or a breadboard.
+
+## VC-02-Kit ("NodeMCU-Series VC-01/02-Kit")
+
+- **VCC is a 5 V input**; the logic pins are 3.3 V. The pins marked SDA_5V and SCL_5V are 5 V: never connect them to the ESP32.
+- On the desk: power it from its own micro-USB and connect only **TX1 → GPIO 16** and **GND → GND**. Then leave VCC unconnected.
+- UART1 (TX1/RX1) runs at 115200 baud, which the head firmware already uses.
+- Own phrases are made on voice.ai-thinker.com (needs an account) and loaded over its USB with Ai-Thinker's update tool.
+- **Its speaker is rectangular with two screw ears, not a round 40 mm one.** The belly cradle in the print is made for a round speaker:
+  measure it and check the fit before `odm_body_middle_bottom` is printed.
 
 ## ESP32-CAM, firmware `cam/`
 
