@@ -38,7 +38,7 @@ The single file to read before working on this project. It covers what the robot
 | Design changes | Same design, feasibility first (2026-12-21): keep the servos, joint layout and look; change the structure wherever that makes it print and assemble without rework. | One-shot print |
 | MG996R horns | 25T aluminium 20 mm disc horns, 4 × M3 | Plastic horns strip under walking loads |
 | Small-servo horns | The stock double-arm horn stays on; the bracket nests over it with a 1.2 mm recess and 2 M2 screws | No extra parts |
-| Power | 2 × 18650 in series (2S), a ≥ 10 A buck converter at 6.0 V for the servos, a 5 V buck for the logic | One cell (3.7 V) cannot drive the MG996Rs |
+| Power | 3-cell (11.1 V) LiPo, 1000 mAh, 25C or more, at most 79 × 42 × 22 mm; the 12 A / 300 W buck converter at 6.0 V for the servos; a small 5 V buck for the logic | Changed 2026-12-27: the converter that was bought needs at least 7 V in, which two 18650 cells fall below before they are empty |
 | Working style | Few or no subagents (cost); small Sonnet ones only if needed. Commit and push at milestones. | Owner's instruction |
 | Repos | This folder → **github.com/atharvb7/wonderduck** (public). `duck13/` is also mirrored into the private Fridayy repo atharvb7/fridayy (local `~/physhical ai/duck13`). | Owner's instruction |
 
@@ -48,11 +48,11 @@ The single file to read before working on this project. It covers what the robot
 
 | Owned now | To buy |
 |---|---|
-| ESP32 DevKit (CP210x USB, shows up as `/dev/ttyUSB0`), **flashed and working** | 8 × MG996R, 2 × MG90S |
+| ESP32 DevKit (CP210x USB, shows up as `/dev/ttyUSB0`), **flashed and working** | 8 × 25T aluminium disc horns, screws (`PRINT_GUIDE.md` section 5). **Arrived 2026-12-27:** 8 × MG996R, 2 × MG90S, 12 A buck, 4th SG90 |
 | ESP32-CAM | 8 × 25T aluminium disc horns, 20 mm, 4 × M3 |
 | 3 × SG90 | M2/M3 screw kit (exact list in `PRINT_GUIDE.md`) |
-| 1.3" OLED, SH1106, I2C | 2nd 18650 (same type), 2S holder (≤ 79 × 42 × 22 mm), 2S BMS, 2S charger |
-| VC-02 voice kit with a ~40 mm speaker | Buck ≥ 10 A set to 6.0 V (servos); 5 V mini buck (ESP32, VC-02, CAM) |
+| 1.3" OLED, SH1106, I2C | 3S LiPo (see Power above), 3S balance charger, low-voltage alarm |
+| VC-02 voice kit with a ~40 mm speaker | 5 V mini buck that takes 12.6 V in (ESP32, VC-02, CAM) |
 | 18650, 3.7 V 2600 mAh ("sun star") | KCD1-101 rocker switch; 470–1000 µF capacitor for the servo rail |
 | HC-SR501 PIR motion sensor | For the head demo now: a 5 V boost module (MT3608 or "18650 to 5 V 2 A") |
 | MPU6050 (GY-521) IMU | The 3D-printed parts (one order) |
@@ -333,6 +333,6 @@ Follow `PRINT_GUIDE.md` section 7 for the exact order; `Duck13_assembly.html` sh
 - **Nothing has been printed yet.** The fits are designed for spread but not physically proven. Check the fit-test pieces first.
 - **Not measured on the bought parts:** the ESP32-CAM's lens height on its board and the OLED module's thickness (makers differ). The mounts adjust with printed risers and wedges.
 - **Untested on the real robot:** the walking policy has only run in simulation. Hobby servos are slow and have play, so expect to retrain with the real measurements (phase F).
-- **The 1-cell 18650** is fine for the head demo only; walking needs 2S and a 10 A buck.
+- **The 1-cell 18650** is fine for the head demo only; walking needs the 3S LiPo and the 12 A buck. That buck is about 65 × 47 × 23.5 mm (to be measured): it fits the belly only without the VC-02 board beside it, which still needs a new place.
 - **Neck load:** neck pitch is at 68 % of hold torque, which relies on the counterbalance springs.
 - **The repo is public:** keep Wi-Fi credentials and any API keys out of it.
