@@ -298,7 +298,7 @@ Follow `PRINT_GUIDE.md` section 7 for the exact order; `Duck13_assembly.html` sh
 1. **13-servo driver** on the ESP32: LEDC PWM has 16 channels (or a PCA9685 over I2C), plus a joint map, direction signs and trims taken from the sim model.
 2. **Servo position feedback ("pot hack"):**
    - solder a wire to each MG996R's internal potentiometer wiper;
-   - read the 8 leg wipers on the ESP32's ADC1 pins (GPIO 32–39, 8 channels; usable with Wi-Fi on);
+   - the ESP32 board only brings out 6 usable analog pins (32, 33, 34, 35, 36, 39), so read 6 of the 8 leg wipers, or all 8 with a CD74HC4051. In simulation (`train/test_feedback.py`, 5 runs each) walking and dancing still work with 6, kicking and getting up need retraining;
    - calibrate angle ↔ ADC value. The training already assumes this noisy feedback (encoder bias ±0.03 rad).
 3. **IMU:** gyro + projected gravity from the MPU6050 at 100+ Hz.
 4. **Safety:**

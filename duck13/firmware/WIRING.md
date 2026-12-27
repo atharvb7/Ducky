@@ -24,6 +24,25 @@ The code is the same code the full robot will run; legs (MG996R/MG90S) plug in l
 
 All grounds are joined: ESP32, servos, sensor, VC-02, battery.
 
+## Full robot without a servo board (38-pin ESP32), plan, not in the firmware yet
+
+The ESP32 drives all 13 servos itself. Every usable output pin is taken.
+
+| Pins | Used for |
+|---|---|
+| GPIO 4, 13, 17, 18, 19, 23, 25, 26 | the 8 big leg servos (MG996R): these pins stay quiet at start-up |
+| GPIO 2, 5, 12, 14, 15 | the 5 small servos (3 SG90, 2 MG90S): these may twitch at start-up |
+| GPIO 21, 22 | display and MPU6050 |
+| GPIO 16 | VC-02 TX (the ESP32 only listens; the VC-02's RX stays unconnected, which frees GPIO 17) |
+| GPIO 27 | HC-SR501 |
+| GPIO 32, 33, 34, 35, 36 (VP), 39 (VN) | angle readings from 6 leg servos |
+
+- **Never use the pins marked CLK, CMD, SD0, SD1, SD2, SD3** (GPIO 6-11): they belong to the ESP32's own memory.
+- GPIO 0 is the boot button's pin and must not be pulled low at start-up; leave it free. GPIO 12 must be low at start-up:
+  if the board won't boot with that servo connected, check this pin first.
+- The head demo above keeps its own pins until the legs are built; the small servos move then.
+- Servo power never goes through the ESP32 or a breadboard.
+
 ## ESP32-CAM, firmware `cam/`
 
 Runs on its own: 5 V + GND only. It streams over Wi-Fi to the laptop (Fridayy).
