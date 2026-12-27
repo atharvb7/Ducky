@@ -70,6 +70,7 @@ The single file to read before working on this project. It covers what the robot
 - **MG996R no. 1, speed** (same test): tops out at about 293°/s; 30° took 138 ms of moving. The simulated servo was too fast: 453°/s and 120 ms.
 - **What that means** (`train/test_real_servo.py`, the measured servo in simulation, 10 runs each, 20–40 ms lag): walk 10/10 at 0.17 m/s,
   kick 10/10, dance 10/10, **get up 0/10**. Getting up has to be found and trained again with this servo model, and may not be possible with it.
+- **Owner's decision, 2026-12-27:** build the first version for walking, kicking and dancing. Getting up comes later; until then the duck is stood up by hand.
 
 ---
 
