@@ -84,7 +84,19 @@ bool doAction(const String &a) {
 }
 
 // ---------- eyes ----------
+bool oledOk = false;                                   // a loose display wire must never slow the servos down
+
+bool i2cHere(uint8_t a) { Wire.beginTransmission(a); return Wire.endTransmission() == 0; }
+
+void oledFind() {
+  bool here = i2cHere(0x3C);
+  if (here && !oledOk) { oled.begin(); Wire.setClock(400000); Wire.setTimeOut(10); Serial.println("[oled] display found"); }
+  if (!here && oledOk) Serial.println("[oled] display lost: check SDA 21 / SCL 22 / 3V3 / GND");
+  oledOk = here;
+}
+
 void drawEyes() {
+  if (!oledOk) return;
   oled.clearBuffer();
   uint32_t now = millis();
   // blink: 0 open .. 1 closed
@@ -242,7 +254,7 @@ void handleLine(String l) {
   } else if (cmd.length() == 2 && cmd[0] == 's' && isDigit(cmd[1])) {
     int i = cmd[1] - '0';
     if (i >= 0 && i < 3) { if (i == 0) { headFollow = false; yawT = YAW_CENTER - constrain(arg.toFloat(), 0, 180); }
-                           else servo[i].write(constrain(arg.toInt(), 0, 180) + TRIM[i]); }
+                           else { servo[i].write(constrain(arg.toInt(), 0, 180) + TRIM[i]); Serial.printf("[servo] s%d -> %d\n", i, (int)constrain(arg.toInt(), 0, 180)); } }
   } else if (cmd == "act") {
     if (!doAction(arg)) Serial.println("unknown action");
   } else if (cmd == "learn") {
@@ -274,14 +286,17 @@ void setup() {
   pinMode(PIN_VC_RX, INPUT_PULLUP);                    // idle-high when the VC-02 is unplugged (no noise frames)
   pinMode(PIN_PIR, INPUT);
   prefs.begin("duck-voice", false);
-  oled.begin();
-  Wire.setClock(400000);
-  i2cScan();
-  imuBegin();
-  ESP32PWM::allocateTimer(0);
+  ESP32PWM::allocateTimer(0);                          // servos first: they must work whatever else is missing
   for (int i = 0; i < 3; i++) { servo[i].setPeriodHertz(50); servo[i].attach(PIN_SERVO[i], 500, 2400); }
   for (int i = 1; i < 3; i++) servo[i].write(90 + TRIM[i]);          // hip yaws hold centre
   servo[0].write(YAW_CENTER + TRIM[0]);
+  pinMode(PIN_SDA, INPUT_PULLUP); pinMode(PIN_SCL, INPUT_PULLUP); delay(2);
+  if (!digitalRead(PIN_SDA) || !digitalRead(PIN_SCL))
+    Serial.printf("[i2c] wire held low: SDA=%d SCL=%d. A module without power or a short circuit\n", digitalRead(PIN_SDA), digitalRead(PIN_SCL));
+  Wire.begin(PIN_SDA, PIN_SCL); Wire.setClock(400000); Wire.setTimeOut(10);
+  i2cScan();
+  oledFind();
+  imuBegin();
   lastActivity = millis();
   runScript(S_WAKE, 4);
   Serial.println("Duck13 head ready. Type 'status' or 'act hello'.");
@@ -293,6 +308,8 @@ void loop() {
 
   while (Serial.available()) { char c = Serial.read(); if (c == '\n') { handleLine(line); line = ""; } else if (c != '\r') line += c; }
   pollVoice();
+  static uint32_t nextFind = 5000;                     // look again for a display or tilt sensor that was missing
+  if (now > nextFind) { nextFind = now + 5000; oledFind(); if (!imuOk && i2cHere(MPU)) imuBegin(); }
 
   int pir = digitalRead(PIN_PIR);
   if (pir && !lastPir) {
