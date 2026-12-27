@@ -344,6 +344,8 @@ the offline commands, quacks and stored sentences still work.
   Unplug both from the CAM while flashing it.
 - Flow: wake word -> quack at once -> record until silence -> service -> speech with duck effect -> speaker; the answer may also name one
   allowed action (walk, stop, dance, kick, wave). Movement only from that fixed list. No listening while it speaks.
+- **Wake word**: the owner wants "Ducky" (2026-12-27); suggested form "Hey Ducky", because very short wake words trigger by accident. It needs a new
+  program for the VC-02 (Ai-Thinker website, Windows tool), after the current voice wire is proven.
 - **Duck voice**: normal speech made higher, nasal and raspy, with quacks around it: `duck13/voice/`. Own sound, not a copy of a cartoon duck.
 - **The API key is never written into a file or the repo (public).** It is typed over USB once and stored in the board's flash. Use a separate key with
   a low spending limit; whoever holds the robot could read it out.

@@ -18,6 +18,8 @@
 #include "duckservo.h"
 #include <Preferences.h>
 #include "esp_system.h"
+#include "esp32-hal-periman.h"
+#include "driver/gpio.h"
 #include "softbus.h"
 
 // ---------- pins ----------
@@ -432,7 +434,8 @@ void setup() {
   xTaskCreatePinnedToCore(faultTask, "fault", 3000, nullptr, 1, nullptr, 0);
 #endif
   Serial2.begin(VC_BAUD, SERIAL_8N1, PIN_VC_RX, PIN_VC_TX);
-  pinMode(PIN_VC_RX, INPUT_PULLUP);                    // idle-high when the VC-02 is unplugged (no noise frames)
+  gpio_pullup_en((gpio_num_t)PIN_VC_RX);               // idle-high when the VC-02 is unplugged (no noise frames).  Never pinMode() here: it cuts the pin off the serial port
+  Serial.printf("[voice] pin %d %s\n", PIN_VC_RX, perimanGetPinBusType(PIN_VC_RX) == ESP32_BUS_TYPE_UART_RX ? "is listening" : "IS NOT CONNECTED TO THE SERIAL PORT: program error");
   pinMode(PIN_PIR, INPUT_PULLDOWN);                    // unplugged sensor = no motion
   prefs.begin("duck-voice", false);
   for (int i = 0; i < 3; i++) if (!servo[i].attach(PIN_SERVO[i], i, 90 + TRIM[i])) Serial.printf("[servo] s%d could not start\n", i);     // servos first, whatever else is missing
