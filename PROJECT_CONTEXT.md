@@ -65,7 +65,11 @@ The single file to read before working on this project. It covers what the robot
 - **MG996R no. 1 at 6 V:** lifted 500 g at 7–8 cm (about 3.8 kg·cm) three times and 1 kg at 8 cm (8 kg·cm = 0.78 Nm) once, slowly and
   smoothly, with a pencil as the arm (seen by the owner, home-made setup). Getting up needed about 0.78 Nm in simulation, so this is just
   enough; the reserve and the other 7 servos are not measured.
-- **Reaction time:** not measured yet. Firmware command `lag1` times it with the MPU6050 taped to the servo's arm.
+- **MG996R no. 1, reaction time** (no load, 12 moves of 30°, firmware command `lag1`, MPU6050 taped to the arm): starts to move after 14–34 ms,
+  23 ms on average. That is inside the 5–60 ms the policies were trained with.
+- **MG996R no. 1, speed** (same test): tops out at about 293°/s; 30° took 138 ms of moving. The simulated servo was too fast: 453°/s and 120 ms.
+- **What that means** (`train/test_real_servo.py`, the measured servo in simulation, 10 runs each, 20–40 ms lag): walk 10/10 at 0.17 m/s,
+  kick 10/10, dance 10/10, **get up 0/10**. Getting up has to be found and trained again with this servo model, and may not be possible with it.
 
 ---
 
