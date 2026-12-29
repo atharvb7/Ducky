@@ -65,7 +65,9 @@ into the ESP32. EN goes to GND. C0-C12 go to the servos' angle wires (a wire sol
 
 ## XIAO ESP32S3 Sense (camera and microphone), firmware `cam/`
 
-Replaces the ESP32-CAM since 2026-12-29. Not run on a real board yet.
+Replaces the ESP32-CAM since 2026-12-29. Tested on the real board over USB that day: dual core at 240 MHz, 8 MB flash, 8 MB PSRAM, camera sensor OV3660,
+26 pictures a second at 640 x 480, the microphone delivers sound (speech not judged yet), 5 Wi-Fi networks found, chip at 54-56 C on the desk.
+Not tested yet: streaming over Wi-Fi, heat over a longer time. It needs a USB-C cable that carries data.
 
 - Buy the **Sense** version: the plain XIAO ESP32S3 and the Plus have no camera and no microphone.
 - Push the camera board onto the XIAO, plug in the small Wi-Fi antenna, and stick the heat sink on the metal pad on the XIAO's back, without touching the BAT pads.

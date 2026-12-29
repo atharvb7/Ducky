@@ -188,7 +188,7 @@ weight, floor grip and sensor noise.
   - start-up I2C scan; VC-02 line noise is ignored.
   - **Serial commands (115200 baud):** `mood`, `look`, `s0..s2`, `act`, `learn`, `codes`, `forget`, `i2c`, `imu`, `status`.
   - **Flashed and verified on the owner's ESP32** (2026-12-21). It boots and answers commands. Nothing is wired to it yet.
-- **`cam/cam.ino`** (XIAO ESP32S3 Sense, ported 2026-12-29, compiles, not run on a board yet): MJPEG stream at `http://duckcam.local/`, snapshot at `/jpg`. Wi-Fi name and password go in `cam/secrets.h`, which holds placeholders right now: **don't push real credentials**, the repo is public. Not flashed yet.
+- **`cam/cam.ino`** (XIAO ESP32S3 Sense, ported 2026-12-29; on the real board the camera and microphone start, Wi-Fi streaming not tried yet): MJPEG stream at `http://duckcam.local/`, snapshot at `/jpg`. Wi-Fi name and password go in `cam/secrets.h`, which holds placeholders right now: **don't push real credentials**, the repo is public. Not flashed yet.
 - **`WIRING.md`:** pin map, power, sensor settings, voice teaching.
 
 **Pin map (head demo):**
