@@ -81,7 +81,10 @@ arduino-cli compile -b esp32:esp32:XIAO_ESP32S3:PSRAM=opi cam && arduino-cli upl
 ```
 
 - Serial monitor: `mic` shows the loudness for 10 seconds, `status` shows the chip's temperature and the Wi-Fi address.
-- Picture upside down: set `CAM_VFLIP` and `CAM_HMIRROR` to 1 in `cam/secrets.h`.
+- Wi-Fi: `python3 cam/set_wifi.py`, once per network (2.4 GHz only). Name and password are kept in the board's flash, never in a file. `forgetwifi` in the
+  serial monitor deletes them. Anyone on the same Wi-Fi can watch the picture: use it on trusted networks only.
+- Then `http://duckcam.local/` shows the live picture, `/jpg` one photo, `/status` temperature and signal.
+- Picture upside down: set `CAM_VFLIP` and `CAM_HMIRROR` to 1 at the top of `cam/cam.ino`.
 - Pins planned for talking: see phase F2 in `PROJECT_CONTEXT.md`.
 
 ## Power

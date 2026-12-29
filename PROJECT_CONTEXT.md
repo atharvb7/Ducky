@@ -188,7 +188,7 @@ weight, floor grip and sensor noise.
   - start-up I2C scan; VC-02 line noise is ignored.
   - **Serial commands (115200 baud):** `mood`, `look`, `s0..s2`, `act`, `learn`, `codes`, `forget`, `i2c`, `imu`, `status`.
   - **Flashed and verified on the owner's ESP32** (2026-12-21). It boots and answers commands. Nothing is wired to it yet.
-- **`cam/cam.ino`** (XIAO ESP32S3 Sense, ported 2026-12-29; on the real board the camera and microphone start, Wi-Fi streaming not tried yet): MJPEG stream at `http://duckcam.local/`, snapshot at `/jpg`. Wi-Fi name and password go in `cam/secrets.h`, which holds placeholders right now: **don't push real credentials**, the repo is public. Not flashed yet.
+- **`cam/cam.ino`** (XIAO ESP32S3 Sense, ported 2026-12-29; on the real board the camera and microphone start, Wi-Fi streaming not tried yet): MJPEG stream at `http://duckcam.local/`, snapshot at `/jpg`. Wi-Fi name and password are typed once with `cam/set_wifi.py` and kept in the board's flash, never in a file (the repo is public).
 - **`WIRING.md`:** pin map, power, sensor settings, voice teaching.
 
 **Pin map (head demo):**
@@ -282,7 +282,7 @@ Status markers: ✅ done · 🔄 in progress · ⏳ next · ⬜ later
 5. ⬜ **HC-SR501:** VCC 5 V, OUT → 27; time knob minimum, jumper H. Check: `[pir] motion` and a smile.
 6. ⬜ **VC-02:** TX → 16, RX → 17, 5 V. Say each command and `learn <action>` it: hello, left, right, center, sleep, wake, dance, no, happy, sad, angry, surprised.
 7. ⬜ **Battery power:** 18650 → 5 V boost → servo rail + ESP32 VIN; add a 470–1000 µF capacitor.
-8. ⬜ **XIAO ESP32S3 Sense:** put the Wi-Fi in `secrets.h` (never commit it), flash it over its own USB-C, type `mic` to test the microphone, open `http://duckcam.local/`.
+8. ⬜ **XIAO ESP32S3 Sense:** flash it over its own USB-C, run `cam/set_wifi.py`, type `mic` to test the microphone, open `http://duckcam.local/`.
 9. ⬜ **Fridayy link:** the laptop reads the camera stream and sends commands to the ESP32 over Wi-Fi. The serial console now becomes a small HTTP or WebSocket API on the head ESP32.
 
 ### Phase B: finish the print design and order the print

@@ -1,14 +1,21 @@
 // Duck13 eye camera: Seeed XIAO ESP32S3 Sense streaming over Wi-Fi for Fridayy.
-// Board: "XIAO_ESP32S3", PSRAM: "OPI PSRAM".  Put your Wi-Fi in secrets.h (copy secrets.example.h).
-//   http://duckcam.local/      live MJPEG stream
-//   http://duckcam.local/jpg   one snapshot (what Fridayy grabs)
+// Board: "XIAO_ESP32S3", PSRAM: "OPI PSRAM".
+// Wi-Fi: run  python3 set_wifi.py  once. Name and password are kept in the board's flash, never in a file.
+//   http://duckcam.local/         page with the live picture
+//   http://duckcam.local:81/      the live MJPEG stream itself
+//   http://duckcam.local/jpg      one snapshot (what Fridayy grabs)
+//   http://duckcam.local/status   temperature, signal, pictures sent
 // Microphone test: type "mic" in the serial monitor, then speak; the number must rise. Sound never leaves the board.
 #include "esp_camera.h"
 #include <WiFi.h>
 #include <ESPmDNS.h>
 #include "esp_http_server.h"
 #include "ESP_I2S.h"
-#include "secrets.h"
+#include <Preferences.h>
+
+// picture upside down or mirrored in the head: set these to 1
+#define CAM_VFLIP 0
+#define CAM_HMIRROR 0
 
 // XIAO ESP32S3 Sense: camera (fixed on the board, no header pin is used)
 #define PWDN -1
@@ -38,10 +45,25 @@ static esp_err_t jpg_handler(httpd_req_t *req) {
   camera_fb_t *fb = esp_camera_fb_get();
   if (!fb) { httpd_resp_send_500(req); return ESP_FAIL; }
   httpd_resp_set_type(req, "image/jpeg");
-  httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
   esp_err_t r = httpd_resp_send(req, (const char *)fb->buf, fb->len);
   esp_camera_fb_return(fb);
   return r;
+}
+
+static volatile uint32_t sent = 0;                                // pictures streamed since start
+
+static esp_err_t page_handler(httpd_req_t *req) {
+  static const char html[] = "<!doctype html><title>Duck camera</title><body style='margin:0;background:#111;text-align:center'>"
+                             "<img style='max-width:100%;max-height:100vh' id=v><script>v.src='http://'+location.hostname+':81/'</script>";
+  return httpd_resp_send(req, html, HTTPD_RESP_USE_STRLEN);
+}
+
+static esp_err_t status_handler(httpd_req_t *req) {
+  char b[160];
+  snprintf(b, sizeof b, "{\"chip_c\":%.0f,\"signal_dbm\":%d,\"pictures\":%u,\"free_memory\":%u,\"up_s\":%u}\n", temperatureRead(), (int)WiFi.RSSI(),
+           (unsigned)sent, (unsigned)ESP.getFreeHeap(), (unsigned)(millis() / 1000));
+  httpd_resp_set_type(req, "application/json");
+  return httpd_resp_send(req, b, HTTPD_RESP_USE_STRLEN);
 }
 
 static esp_err_t stream_handler(httpd_req_t *req) {
@@ -55,6 +77,7 @@ static esp_err_t stream_handler(httpd_req_t *req) {
     if (r == ESP_OK) r = httpd_resp_send_chunk(req, (const char *)fb->buf, fb->len);
     esp_camera_fb_return(fb);
     if (r != ESP_OK) return r;
+    sent = sent + 1;
   }
 }
 
@@ -73,12 +96,86 @@ static void micTest() {
   }
 }
 
+static volatile uint8_t wifiWhy = 0;                               // why the last attempt failed
+
+static void joinWifi() {
+  Preferences p;
+  p.begin("wifi", true);
+  String name = p.getString("name", ""), pass = p.getString("pass", "");
+  p.end();
+  if (!name.length()) { Serial.println("no Wi-Fi saved: run set_wifi.py"); return; }
+  WiFi.persistent(false);                                         // our copy is the only one in flash
+  WiFi.mode(WIFI_STA);
+  WiFi.setHostname("duckcam");
+  WiFi.setAutoReconnect(true);
+  WiFi.disconnect();
+  wifiWhy = 0;
+  WiFi.begin(name.c_str(), pass.c_str());
+  WiFi.setSleep(false);                                           // steadier stream
+  Serial.println("joining the saved Wi-Fi");
+}
+
+// the servers start once, on the first connection; a lost connection is taken up again by itself
+static void serve() {
+  static bool started = false;
+  static wl_status_t was = WL_IDLE_STATUS;
+  wl_status_t now = WiFi.status();
+  if (now != was) {
+    was = now;
+    if (now == WL_CONNECTED) Serial.printf("WIFI OK http://%s/ or http://duckcam.local/\n", WiFi.localIP().toString().c_str());
+  }
+  static uint8_t told = 0;                                        // say each reason once, not at every attempt
+  uint8_t why = wifiWhy;
+  if (now == WL_CONNECTED) { told = 0; wifiWhy = 0; }
+  else if (why && why != told) {
+    told = why;
+    if (why == WIFI_REASON_NO_AP_FOUND) Serial.println("WIFI name not found (it must be 2.4 GHz)");
+    else if (why == WIFI_REASON_AUTH_FAIL || why == WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT || why == WIFI_REASON_HANDSHAKE_TIMEOUT) Serial.println("WIFI password refused");
+    else Serial.printf("WIFI not connected, reason %u, trying again\n", why);
+  }
+  static uint32_t lastTry = 0;                                    // router off or out of reach: try again every 20 s
+  if (now == WL_CONNECTED) lastTry = millis();
+  else if (!wifiWhy) lastTry = millis();                            // still busy with the first try
+  else if (millis() - lastTry > 20000) { lastTry = millis(); WiFi.reconnect(); }
+  if (now != WL_CONNECTED || started) return;
+  started = true;
+  MDNS.begin("duckcam");
+  httpd_handle_t a, b;
+  httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
+  if (httpd_start(&a, &cfg) == ESP_OK) {
+    httpd_uri_t page = {"/", HTTP_GET, page_handler, NULL}, jpg = {"/jpg", HTTP_GET, jpg_handler, NULL}, st = {"/status", HTTP_GET, status_handler, NULL};
+    httpd_register_uri_handler(a, &page);
+    httpd_register_uri_handler(a, &jpg);
+    httpd_register_uri_handler(a, &st);
+  }
+  cfg.server_port = 81;                                           // own server: the endless stream would block the pages
+  cfg.ctrl_port++;
+  if (httpd_start(&b, &cfg) == ESP_OK) {
+    httpd_uri_t stream = {"/", HTTP_GET, stream_handler, NULL};
+    httpd_register_uri_handler(b, &stream);
+  }
+}
+
 static void commands() {
-  static String line;
+  static String line, name;
+  static int step = 0;                                            // after "wifi": the next line is the name, then the password
   while (Serial.available()) {
     char ch = Serial.read();
-    if (ch != '\n' && ch != '\r') { if (line.length() < 32) line += ch; continue; }
-    if (line == "mic") micTest();
+    if (ch == '\r') continue;
+    if (ch != '\n') { if (line.length() < 64) line += ch; continue; }
+    if (step == 1) { name = line; step = 2; Serial.println("PASSWORD?"); }
+    else if (step == 2) {
+      Preferences p;
+      p.begin("wifi", false);
+      bool ok = p.putString("name", name) == name.length() && p.putString("pass", line) == line.length();
+      p.end();
+      step = 0; name = "";
+      Serial.println(ok ? "SAVED" : "saving failed");
+      joinWifi();
+    }
+    else if (line == "wifi") { step = 1; Serial.println("NAME?"); }
+    else if (line == "forgetwifi") { Preferences p; p.begin("wifi", false); p.clear(); p.end(); WiFi.disconnect(); Serial.println("Wi-Fi forgotten"); }
+    else if (line == "mic") micTest();
     else if (line == "status") Serial.printf("chip %.0f C, wifi %s, free memory %u\n", temperatureRead(),
                                              WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString().c_str() : "off", (unsigned)ESP.getFreeHeap());
     line = "";
@@ -106,21 +203,11 @@ void setup() {
   micOk = mic.begin(I2S_MODE_PDM_RX, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO);
   Serial.println(micOk ? "microphone ok (type mic to test)" : "microphone failed");
 
-  WiFi.setHostname("duckcam");
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
-  Serial.print("Wi-Fi");
-  while (WiFi.status() != WL_CONNECTED) { delay(400); Serial.print("."); commands(); }
-  Serial.printf("\nhttp://%s/  (or http://duckcam.local/)\n", WiFi.localIP().toString().c_str());
-  MDNS.begin("duckcam");
-
-  httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
-  httpd_handle_t srv;
-  if (httpd_start(&srv, &cfg) == ESP_OK) {
-    httpd_uri_t a = {"/", HTTP_GET, stream_handler, NULL};
-    httpd_uri_t b = {"/jpg", HTTP_GET, jpg_handler, NULL};
-    httpd_register_uri_handler(srv, &a);
-    httpd_register_uri_handler(srv, &b);
-  }
+  WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t info) {
+    uint8_t why = info.wifi_sta_disconnected.reason;
+    if (why != WIFI_REASON_ASSOC_LEAVE) wifiWhy = why;             // 8 = we left on purpose
+  }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+  joinWifi();
 }
 
-void loop() { commands(); delay(20); }
+void loop() { commands(); serve(); delay(20); }
