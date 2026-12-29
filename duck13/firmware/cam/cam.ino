@@ -12,6 +12,8 @@
 #include "esp_http_server.h"
 #include "ESP_I2S.h"
 #include <Preferences.h>
+#include <atomic>
+#include "lwip/sockets.h"
 
 // picture upside down or mirrored in the head: set these to 1
 #define CAM_VFLIP 0
@@ -50,35 +52,62 @@ static esp_err_t jpg_handler(httpd_req_t *req) {
   return r;
 }
 
-static volatile uint32_t sent = 0;                                // pictures streamed since start
+static std::atomic<uint32_t> sent{0};                                // pictures streamed since start
 
 static esp_err_t page_handler(httpd_req_t *req) {
   static const char html[] = "<!doctype html><title>Duck camera</title><body style='margin:0;background:#111;text-align:center'>"
-                             "<img style='max-width:100%;max-height:100vh' id=v><script>v.src='http://'+location.hostname+':81/'</script>";
+                             "<img style='max-width:100%;max-height:100vh' id=v><script>let u=0,go=()=>v.src='http://'+location.hostname+':81/?'+Date.now();go();"
+                             "setInterval(()=>fetch('/status').then(r=>r.json()).then(s=>{if(s.up_s<u)go();u=s.up_s}).catch(()=>0),3000)</script>";
   return httpd_resp_send(req, html, HTTPD_RESP_USE_STRLEN);
 }
 
 static esp_err_t status_handler(httpd_req_t *req) {
   char b[160];
   snprintf(b, sizeof b, "{\"chip_c\":%.0f,\"signal_dbm\":%d,\"pictures\":%u,\"free_memory\":%u,\"up_s\":%u}\n", temperatureRead(), (int)WiFi.RSSI(),
-           (unsigned)sent, (unsigned)ESP.getFreeHeap(), (unsigned)(millis() / 1000));
+           (unsigned)sent.load(), (unsigned)ESP.getFreeHeap(), (unsigned)(millis() / 1000));
   httpd_resp_set_type(req, "application/json");
   return httpd_resp_send(req, b, HTTPD_RESP_USE_STRLEN);
 }
 
-static esp_err_t stream_handler(httpd_req_t *req) {
+// every viewer gets an own task, so two can watch at once and the pages stay quick
+#define MAX_VIEWERS 2
+static std::atomic<int> viewers{0};
+
+static void streamTask(void *arg) {
+  httpd_req_t *req = (httpd_req_t *)arg;
+  int fd = httpd_req_to_sockfd(req), on = 1;
+  setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &on, sizeof on);       // or each picture waits for the viewer's late "received"
   httpd_resp_set_type(req, "multipart/x-mixed-replace;boundary=frame");
-  char hdr[64];
-  while (true) {
+  char hdr[80];
+  esp_err_t r = ESP_OK;
+  while (r == ESP_OK) {
     camera_fb_t *fb = esp_camera_fb_get();
-    if (!fb) return ESP_FAIL;
-    int n = snprintf(hdr, sizeof hdr, "\r\n--frame\r\nContent-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n", fb->len);
-    esp_err_t r = httpd_resp_send_chunk(req, hdr, n);
+    if (!fb) break;
+    int n = snprintf(hdr, sizeof hdr, "\r\n--frame\r\nContent-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n", (unsigned)fb->len);
+    r = httpd_resp_send_chunk(req, hdr, n);
     if (r == ESP_OK) r = httpd_resp_send_chunk(req, (const char *)fb->buf, fb->len);
     esp_camera_fb_return(fb);
-    if (r != ESP_OK) return r;
-    sent = sent + 1;
+    if (r == ESP_OK) sent++;
   }
+  httpd_sess_trigger_close(req->handle, fd);
+  httpd_req_async_handler_complete(req);
+  viewers--;
+  vTaskDelete(NULL);
+}
+
+static esp_err_t stream_handler(httpd_req_t *req) {
+  httpd_req_t *copy;
+  if (++viewers > MAX_VIEWERS || httpd_req_async_handler_begin(req, &copy) != ESP_OK) {
+    viewers--;
+    httpd_resp_set_status(req, "503 Busy");
+    return httpd_resp_sendstr(req, "two viewers are already watching");
+  }
+  if (xTaskCreate(streamTask, "stream", 4096, copy, 5, NULL) != pdPASS) {
+    httpd_req_async_handler_complete(copy);
+    viewers--;
+    return ESP_FAIL;
+  }
+  return ESP_OK;
 }
 
 // loudness for 10 seconds: average distance from the middle, so a constant offset doesn't count
@@ -193,7 +222,8 @@ void setup() {
   c.pin_sccb_sda = SIOD; c.pin_sccb_scl = SIOC; c.pin_pwdn = PWDN; c.pin_reset = RESET;
   c.xclk_freq_hz = 20000000; c.pixel_format = PIXFORMAT_JPEG;
   c.frame_size = FRAMESIZE_VGA; c.jpeg_quality = 12;
-  c.fb_count = psramFound() ? 2 : 1; c.fb_location = psramFound() ? CAMERA_FB_IN_PSRAM : CAMERA_FB_IN_DRAM;
+  c.fb_count = psramFound() ? 4 : 1;                              // two viewers, one photo, one being taken
+  c.fb_location = psramFound() ? CAMERA_FB_IN_PSRAM : CAMERA_FB_IN_DRAM;
   c.grab_mode = CAMERA_GRAB_LATEST;
   if (esp_camera_init(&c) != ESP_OK) { Serial.println("camera init failed: check ribbon cable"); delay(3000); ESP.restart(); }
   sensor_t *s = esp_camera_sensor_get();
