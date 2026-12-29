@@ -1,31 +1,38 @@
-// Duck13 eye camera: ESP32-CAM (AI-Thinker) streaming over Wi-Fi for Fridayy.
-// Board: "AI Thinker ESP32-CAM".  Put your Wi-Fi in secrets.h (copy secrets.example.h).
+// Duck13 eye camera: Seeed XIAO ESP32S3 Sense streaming over Wi-Fi for Fridayy.
+// Board: "XIAO_ESP32S3", PSRAM: "OPI PSRAM".  Put your Wi-Fi in secrets.h (copy secrets.example.h).
 //   http://duckcam.local/      live MJPEG stream
 //   http://duckcam.local/jpg   one snapshot (what Fridayy grabs)
+// Microphone test: type "mic" in the serial monitor, then speak; the number must rise. Sound never leaves the board.
 #include "esp_camera.h"
 #include <WiFi.h>
 #include <ESPmDNS.h>
 #include "esp_http_server.h"
+#include "ESP_I2S.h"
 #include "secrets.h"
 
-// AI-Thinker pin map
-#define PWDN 32
+// XIAO ESP32S3 Sense: camera (fixed on the board, no header pin is used)
+#define PWDN -1
 #define RESET -1
-#define XCLK 0
-#define SIOD 26
-#define SIOC 27
-#define Y9 35
-#define Y8 34
-#define Y7 39
-#define Y6 36
-#define Y5 21
-#define Y4 19
-#define Y3 18
-#define Y2 5
-#define VSYNC 25
-#define HREF 23
-#define PCLK 22
-#define FLASH_LED 4
+#define XCLK 10
+#define SIOD 40
+#define SIOC 39
+#define Y9 48
+#define Y8 11
+#define Y7 12
+#define Y6 14
+#define Y5 16
+#define Y4 18
+#define Y3 17
+#define Y2 15
+#define VSYNC 38
+#define HREF 47
+#define PCLK 13
+// its PDM microphone
+#define MIC_CLK 42
+#define MIC_DATA 41
+
+I2SClass mic;
+bool micOk = false;
 
 static esp_err_t jpg_handler(httpd_req_t *req) {
   camera_fb_t *fb = esp_camera_fb_get();
@@ -51,9 +58,37 @@ static esp_err_t stream_handler(httpd_req_t *req) {
   }
 }
 
+// loudness for 10 seconds: average distance from the middle, so a constant offset doesn't count
+static void micTest() {
+  if (!micOk) { Serial.println("microphone failed"); return; }
+  static int16_t b[1600];                                        // 0.1 s
+  for (int i = 0; i < 100; i++) {
+    size_t n = mic.readBytes((char *)b, sizeof b) / 2;
+    if (!n) { Serial.println("microphone sends nothing"); return; }
+    int64_t mean = 0, dev = 0;
+    for (size_t k = 0; k < n; k++) mean += b[k];
+    mean /= (int64_t)n;
+    for (size_t k = 0; k < n; k++) dev += llabs(b[k] - mean);
+    if (i % 5 == 0) Serial.printf("loudness %d\n", (int)(dev / (int64_t)n));
+  }
+}
+
+static void commands() {
+  static String line;
+  while (Serial.available()) {
+    char ch = Serial.read();
+    if (ch != '\n' && ch != '\r') { if (line.length() < 32) line += ch; continue; }
+    if (line == "mic") micTest();
+    else if (line == "status") Serial.printf("chip %.0f C, wifi %s, free memory %u\n", temperatureRead(),
+                                             WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString().c_str() : "off", (unsigned)ESP.getFreeHeap());
+    line = "";
+  }
+}
+
 void setup() {
   Serial.begin(115200);
-  pinMode(FLASH_LED, OUTPUT); digitalWrite(FLASH_LED, LOW);
+  for (uint32_t t0 = millis(); !Serial && millis() - t0 < 2000;) delay(10);   // USB monitor, if one is open
+  if (!psramFound()) Serial.println("no PSRAM: choose Tools > PSRAM > OPI PSRAM");
   camera_config_t c = {};
   c.ledc_channel = LEDC_CHANNEL_0; c.ledc_timer = LEDC_TIMER_0;
   c.pin_d0 = Y2; c.pin_d1 = Y3; c.pin_d2 = Y4; c.pin_d3 = Y5; c.pin_d4 = Y6; c.pin_d5 = Y7; c.pin_d6 = Y8; c.pin_d7 = Y9;
@@ -67,10 +102,14 @@ void setup() {
   sensor_t *s = esp_camera_sensor_get();
   s->set_vflip(s, CAM_VFLIP); s->set_hmirror(s, CAM_HMIRROR);   // camera sits upright in the head cradle
 
+  mic.setPinsPdmRx(MIC_CLK, MIC_DATA);
+  micOk = mic.begin(I2S_MODE_PDM_RX, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO);
+  Serial.println(micOk ? "microphone ok (type mic to test)" : "microphone failed");
+
   WiFi.setHostname("duckcam");
   WiFi.begin(WIFI_SSID, WIFI_PASS);
   Serial.print("Wi-Fi");
-  while (WiFi.status() != WL_CONNECTED) { delay(400); Serial.print("."); }
+  while (WiFi.status() != WL_CONNECTED) { delay(400); Serial.print("."); commands(); }
   Serial.printf("\nhttp://%s/  (or http://duckcam.local/)\n", WiFi.localIP().toString().c_str());
   MDNS.begin("duckcam");
 
@@ -84,4 +123,4 @@ void setup() {
   }
 }
 
-void loop() { delay(1000); }
+void loop() { commands(); delay(20); }

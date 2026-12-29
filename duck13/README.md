@@ -14,7 +14,7 @@ Keep `../odm_source/LICENSE-Apache-2.0` and `../odm_source/NOTICE.md` alongside 
 - **Shape:** a wide, soft rounded box (140 × 100 × 62 mm) in Open Duck Mini's flat-head proportions. It's our own shape, not its BDX head.
 - **Display:** a recessed dark face panel sits inside a cream bezel. The 1.3" display sits behind a window in it, so only the eyes it draws glow.
   - `DISPLAY` in `head13.py` picks the window size: `oled13` is the SH1106 128×64 (default), `ips13` is the ST7789 240×240.
-- **Camera:** the ESP32-CAM looks out through a round lens port to the side of the screen.
+- **Camera:** the camera of a XIAO ESP32S3 Sense looks out through a round lens port to the side of the screen.
 - **Ear pods:** dark round pods on each side. The right one holds the VC-02 mic.
 - **Weight:** 95 g of head shells.
 

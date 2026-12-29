@@ -15,7 +15,7 @@ The single file to read before working on this project. It covers what the robot
 - look alive: animated eyes on a display face, a head that turns;
 - notice people (motion sensor) and react to being picked up or shaken (IMU);
 - respond to voice commands (VC-02);
-- stream what it sees (ESP32-CAM) to the laptop running Fridayy.
+- stream what it sees (XIAO ESP32S3 Sense) to the laptop running Fridayy.
 
 **Constraints:**
 - **Cheap:** hobby servos, an ESP32, and a single round of 3D printing.
@@ -40,7 +40,7 @@ The single file to read before working on this project. It covers what the robot
 | Small-servo horns | The stock double-arm horn stays on; the bracket nests over it with a 1.2 mm recess and 2 M2 screws | No extra parts |
 | Power | 3-cell (11.1 V) LiPo, 1000 mAh, 25C or more, at most 79 × 42 × 22 mm; the 12 A / 300 W buck converter at 6.0 V for the servos; a small 5 V buck for the logic | Changed 2026-12-27: the converter that was bought needs at least 7 V in, which two 18650 cells fall below before they are empty |
 | Working style | Few or no subagents (cost); small Sonnet ones only if needed. Commit and push at milestones. | Owner's instruction |
-| Repos | This folder → **github.com/atharvb7/wonderduck** (public). `duck13/` is also mirrored into the private Fridayy repo atharvb7/fridayy (local `~/physhical ai/duck13`). | Owner's instruction |
+| Repos | This folder → **github.com/atharvb7/Ducky** (public). `duck13/` is also mirrored into the private Fridayy repo atharvb7/fridayy (local `~/physhical ai/duck13`). | Owner's instruction |
 
 ---
 
@@ -49,10 +49,10 @@ The single file to read before working on this project. It covers what the robot
 | Owned now | To buy |
 |---|---|
 | ESP32 DevKit (CP210x USB, shows up as `/dev/ttyUSB0`), **flashed and working** | 8 × 25T aluminium disc horns, screws (`PRINT_GUIDE.md` section 5). **Arrived 2026-12-27:** 8 × MG996R, 2 × MG90S, 12 A buck, 4th SG90 |
-| ESP32-CAM | 8 × 25T aluminium disc horns, 20 mm, 4 × M3 |
+| ESP32-CAM (**not used any more**, owner 2026-12-29; keep as a spare) | **XIAO ESP32S3 Sense**: camera + microphone (must be the *Sense* version; the plain S3 and the Plus have neither); 8 × 25T aluminium disc horns, 20 mm, 4 × M3 |
 | 3 × SG90 | M2/M3 screw kit (exact list in `PRINT_GUIDE.md`) |
 | 1.3" OLED, SH1106, I2C | 3S LiPo (see Power above), 3S balance charger, low-voltage alarm |
-| VC-02 voice kit with a ~40 mm speaker | 5 V mini buck that takes 12.6 V in (ESP32, VC-02, CAM) |
+| VC-02 voice kit with a ~40 mm speaker | 5 V mini buck that takes 12.6 V in (ESP32, VC-02, XIAO) |
 | 18650, 3.7 V 2600 mAh ("sun star") | KCD1-101 rocker switch; 470–1000 µF capacitor for the servo rail |
 | HC-SR501 PIR motion sensor | For the head demo now: a 5 V boost module (MT3608 or "18650 to 5 V 2 A") |
 | MPU6050 (GY-521) IMU | The 3D-printed parts (one order) |
@@ -188,7 +188,7 @@ weight, floor grip and sensor noise.
   - start-up I2C scan; VC-02 line noise is ignored.
   - **Serial commands (115200 baud):** `mood`, `look`, `s0..s2`, `act`, `learn`, `codes`, `forget`, `i2c`, `imu`, `status`.
   - **Flashed and verified on the owner's ESP32** (2026-12-21). It boots and answers commands. Nothing is wired to it yet.
-- **`cam/cam.ino`** (ESP32-CAM): MJPEG stream at `http://duckcam.local/`, snapshot at `/jpg`. Wi-Fi name and password go in `cam/secrets.h`, which holds placeholders right now: **don't push real credentials**, the repo is public. Not flashed yet.
+- **`cam/cam.ino`** (XIAO ESP32S3 Sense, ported 2026-12-29, compiles, not run on a board yet): MJPEG stream at `http://duckcam.local/`, snapshot at `/jpg`. Wi-Fi name and password go in `cam/secrets.h`, which holds placeholders right now: **don't push real credentials**, the repo is public. Not flashed yet.
 - **`WIRING.md`:** pin map, power, sensor settings, voice teaching.
 
 **Pin map (head demo):**
@@ -242,7 +242,7 @@ Every fit, fastener and assembly path was audited on the finished meshes and the
 | `duck13/print13.py`, `render_print.py` | Print package export (orientation, plates, props, layer and overhang checks; exits 1 on failure), print layout sheet |
 | `duck13/render13.py`, `hero13.py` | Renders (`renders/a1_*` = current, `v8_*` = before the printability redesign) |
 | `duck13/train/` | Training task, train / play / record scripts; checkpoints in `logs/rsl_rl/` |
-| `duck13/firmware/` | ESP32 head firmware, ESP32-CAM firmware, wiring |
+| `duck13/firmware/` | ESP32 head firmware, XIAO camera firmware, wiring |
 | `duck13_print_files*`, `PRINT_GUIDE.md` (top level) | Copy of the print package |
 | `duck/`, `duck16/` | Superseded designs |
 | `odm_source/` | Open Duck Mini v2 model + Apache licence |
@@ -282,7 +282,7 @@ Status markers: ✅ done · 🔄 in progress · ⏳ next · ⬜ later
 5. ⬜ **HC-SR501:** VCC 5 V, OUT → 27; time knob minimum, jumper H. Check: `[pir] motion` and a smile.
 6. ⬜ **VC-02:** TX → 16, RX → 17, 5 V. Say each command and `learn <action>` it: hello, left, right, center, sleep, wake, dance, no, happy, sad, angry, surprised.
 7. ⬜ **Battery power:** 18650 → 5 V boost → servo rail + ESP32 VIN; add a 470–1000 µF capacitor.
-8. ⬜ **ESP32-CAM:** put the Wi-Fi in `secrets.h` (never commit it), flash it with the CAM-MB base, open `http://duckcam.local/`.
+8. ⬜ **XIAO ESP32S3 Sense:** put the Wi-Fi in `secrets.h` (never commit it), flash it over its own USB-C, type `mic` to test the microphone, open `http://duckcam.local/`.
 9. ⬜ **Fridayy link:** the laptop reads the camera stream and sends commands to the ESP32 over Wi-Fi. The serial console now becomes a small HTTP or WebSocket API on the head ESP32.
 
 ### Phase B: finish the print design and order the print
@@ -307,7 +307,7 @@ Follow `PRINT_GUIDE.md` section 7 for the exact order; `Duck13_assembly.html` sh
    - deck, battery bay, IMU tray, switch, speaker, PIR, wiring, hatch;
    - **neck and neck sleeve before the top shell** (their pivot bolt cannot be reached afterwards);
    - then the shells: top shell down over the neck, bottom shell from below.
-5. Fit the head: head plate, OLED behind the face window, ESP32-CAM, ears.
+5. Fit the head: head plate, OLED behind the face window, XIAO camera board on its adapter plate, ears.
 
 ### Phase E: full-robot firmware
 1. **13-servo driver** on the ESP32: LEDC PWM has 16 channels (or a PCA9685 over I2C), plus a joint map, direction signs and trims taken from the sim model.
@@ -338,11 +338,12 @@ the offline commands, quacks and stored sentences still work.
   (audio in, answer, speech out: 24 kHz 16-bit mono, can be streamed) with one key and a free tier. Claude can be the brain later, with a second key.
 - **The VC-02 can't pass on free speech**, only its fixed commands. The maker states "No recording supported"
   (docs.ai-thinker.com, VC page), so its microphone can't be reused by program; a separate digital microphone is needed. It stays the offline ear: wake word and movement commands.
-- **The ESP32-CAM becomes the voice board**: it has Wi-Fi and extra memory, and the main ESP32 stays free for balance. To buy: INMP441
-  microphone and MAX98357A amplifier. Pin idea, to be tested: shared clocks 14 and 15, amplifier data 13, microphone data 2; SD slot empty;
-  GPIO 16 belongs to its memory; GPIO 12 must be low at start.
-- Wires between the boards: VC-02 TX1 goes to the main ESP32 (34) and to the CAM's RX (3); CAM TX (1) goes to main ESP32 GPIO 39, its last free pin.
-  Unplug both from the CAM while flashing it.
+- **The XIAO ESP32S3 Sense is the camera and voice board** (owner's choice 2026-12-29, instead of the ESP32-CAM): two cores, 8 MB extra memory, Wi-Fi, camera
+  and a digital microphone that can record. So the INMP441 is not needed any more; **still to buy: the MAX98357A amplifier**. The main ESP32 stays, for balance and
+  servos: the XIAO has only 11 free pins.
+- XIAO pins (plan, untested): amplifier BCLK D0 (GPIO 1), LRC D1 (GPIO 2), DIN D3 (GPIO 4); VC-02 TX1 to D7 (GPIO 44, as well as to the main ESP32's 34); D4 (GPIO 5)
+  to the main ESP32's GPIO 39, its last free pin. D8-D10 belong to the SD slot. The microphone (41, 42) only works on I2S port 0, so the amplifier uses port 1.
+  It is flashed over its own USB-C, so nothing has to be unplugged for that.
 - Flow: wake word -> quack at once -> record until silence -> service -> speech with duck effect -> speaker; the answer may also name one
   allowed action (walk, stop, dance, kick, wave). Movement only from that fixed list. No listening while it speaks.
 - **Wake word**: the owner wants "Ducky" (2026-12-27); suggested form "Hey Ducky", because very short wake words trigger by accident. It needs a new
@@ -366,7 +367,12 @@ the offline commands, quacks and stored sentences still work.
 
 ## 8. Known risks and open questions
 - **Nothing has been printed yet.** The fits are designed for spread but not physically proven. Check the fit-test pieces first.
-- **Not measured on the bought parts:** the ESP32-CAM's lens height on its board and the OLED module's thickness (makers differ). The mounts adjust with printed risers and wedges.
+- **XIAO holder missing:** the head's rails were made for the ESP32-CAM (27 × 40.5 mm). Checked on the finished meshes 2026-12-29: the XIAO (21 × 17.8 × 15 mm, plus 10 mm of heat sink)
+  fits behind the camera port, so **no printed part changes**; it needs one small adapter plate, 27 × 40.5 mm, that slides into the same rails. Design it after measuring
+  the real board (where the lens sits, height with the heat sink). USB-C plug: 24 mm of room below, 17-18 mm to either side, only 5 mm above.
+- **XIAO heat:** rated to 65 °C. Seeed measured 63.6 °C on its back without and 53.5 °C with two heat sinks after 1 h of streaming in open air; the closed head will be
+  warmer and PLA goes soft at about 60 °C. Fit the heat sink, print the adapter in PETG, let nothing of PLA touch the heat sink, and stream only when needed.
+- **Not measured on the bought parts:** the OLED module's thickness (makers differ). The mounts adjust with printed risers and wedges.
 - **Untested on the real robot:** the walking policy has only run in simulation. Hobby servos are slow and have play, so expect to retrain with the real measurements (phase F).
 - **The 1-cell 18650** is fine for the head demo only; walking needs the 3S LiPo and the 12 A buck. That buck is about 65 × 47 × 23.5 mm (to be measured): it fits the belly only without the VC-02 board beside it, which still needs a new place.
 - **Neck load:** neck pitch is at 68 % of hold torque, which relies on the counterbalance springs.

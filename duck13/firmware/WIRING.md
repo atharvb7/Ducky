@@ -2,7 +2,7 @@
 
 Before and during assembly, go through [CHECKLIST.md](CHECKLIST.md).
 
-Stage 1 uses only the parts already on hand: ESP32, ESP32-CAM, 3× SG90, 1.3" OLED (SH1106, I2C), VC-02 voice kit, HC-SR501 motion sensor, MPU6050 (GY-521), 18650 cell.
+Stage 1 uses only the parts already on hand: ESP32, 3× SG90, 1.3" OLED (SH1106, I2C), VC-02 voice kit, HC-SR501 motion sensor, MPU6050 (GY-521), 18650 cell.
 The code is the same code the full robot will run; legs (MG996R/MG90S) plug in later.
 
 ## ESP32 (main board), firmware `head/`
@@ -39,7 +39,7 @@ The ESP32 drives all 13 servos itself. Every usable output pin is taken.
 | GPIO 35 | HC-SR501 |
 | GPIO 16, 27, 32, 33 | multiplexer S0, S1, S2, S3 |
 | GPIO 36 (VP) | multiplexer SIG: the angles of all 13 servos, one after the other |
-| GPIO 39 (VN) | free, input only |
+| GPIO 39 (VN) | free, input only; planned for messages from the XIAO |
 
 The multiplexer is a 16-channel board (V599, CD74HC4067 type). Power it from **3V3**, never 5 V or 6 V, because its SIG pin goes straight
 into the ESP32. EN goes to GND. C0-C12 go to the servos' angle wires (a wire soldered to the middle pin of the potentiometer inside each servo).
@@ -63,16 +63,29 @@ into the ESP32. EN goes to GND. C0-C12 go to the servos' angle wires (a wire sol
 - **Its speaker is rectangular with two screw ears, not a round 40 mm one.** The belly cradle in the print is made for a round speaker:
   measure it and check the fit before `odm_body_middle_bottom` is printed.
 
-## ESP32-CAM, firmware `cam/`
+## XIAO ESP32S3 Sense (camera and microphone), firmware `cam/`
 
-Runs on its own: 5 V + GND only. It streams over Wi-Fi to the laptop (Fridayy).
-To flash it, use an ESP32-CAM-MB USB base or a USB-serial adapter: hold IO0 to GND, then reset.
+Replaces the ESP32-CAM since 2026-12-29. Not run on a real board yet.
+
+- Buy the **Sense** version: the plain XIAO ESP32S3 and the Plus have no camera and no microphone.
+- Push the camera board onto the XIAO, plug in the small Wi-Fi antenna, and stick the heat sink on the metal pad on the XIAO's back, without touching the BAT pads.
+- On the desk it needs only its USB-C cable. In the robot: 5 V to the 5V pin and GND to GND. **Never both at once** (USB and the 5V pin),
+  unless there is a diode in the 5 V wire.
+- Flash and test (it shows up as `/dev/ttyACM0`; if it doesn't, hold BOOT while plugging it in):
+
+```bash
+arduino-cli compile -b esp32:esp32:XIAO_ESP32S3:PSRAM=opi cam && arduino-cli upload -b esp32:esp32:XIAO_ESP32S3:PSRAM=opi -p /dev/ttyACM0 cam
+```
+
+- Serial monitor: `mic` shows the loudness for 10 seconds, `status` shows the chip's temperature and the Wi-Fi address.
+- Picture upside down: set `CAM_VFLIP` and `CAM_HMIRROR` to 1 in `cam/secrets.h`.
+- Pins planned for talking: see phase F2 in `PROJECT_CONTEXT.md`.
 
 ## Power
 
 The 18650 is a single 3.7 V cell (2600 mAh), so it needs a **5 V boost module**: MT3608, or any "18650 to 5 V 2 A" board.
 - **Desk testing:** power the ESP32 from the laptop USB. One SG90 on VIN is fine.
-- **Battery:** 18650 → boost (set to 5.0 V) → servo rail + ESP32 VIN + ESP32-CAM 5V. Add a 470–1000 µF capacitor across the servo rail.
+- **Battery:** 18650 → boost (set to 5.0 V) → servo rail + ESP32 VIN + XIAO 5V. Add a 470–1000 µF capacitor across the servo rail.
 - **Full robot later:** one 18650 can't run 8× MG996R; they pull over 1 A each when they stall. The walking robot needs 2× 18650 in series (2S, 7.4 V) and a 6 V / 5 A or larger buck converter for the servos. Add that to the next order.
 
 ## Flash & talk to it
