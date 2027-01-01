@@ -2,7 +2,7 @@
 
 The single file to read before working on this project. It covers what the robot is, what was built and decided (and why), where everything lives, how to run it, and the full plan to the finished investor demo.
 
-**Last updated:** 2026-12-25, after the kick, dance, get-up and real-world walk were learned in simulation (section 4.3b). Before that: 2026-12-22, after the printability redesign of the print package (section 4.6). Firmware and hardware status are as of 2026-12-21, after the first flash onto the real ESP32.
+**Last updated:** 2027-01-01 (phase E started). Before that: 2026-12-25, after the kick, dance, get-up and real-world walk were learned in simulation (section 4.3b). Before that: 2026-12-22, after the printability redesign of the print package (section 4.6). Firmware and hardware status are as of 2026-12-21, after the first flash onto the real ESP32.
 
 ---
 
@@ -310,6 +310,11 @@ Follow `PRINT_GUIDE.md` section 7 for the exact order; `Duck13_assembly.html` sh
 5. Fit the head: head plate, OLED behind the face window, XIAO camera board on its adapter plate, ears.
 
 ### Phase E: full-robot firmware
+**Started 2027-01-01** in `duck13/firmware/duck/` (guide: `firmware/SETUP_GUIDE.md`). Order agreed with the owner: base program before assembly, then real values joint by joint while assembling.
+- ✅ written and tested on the laptop, not yet on hardware: 13 servos, all off after power-on, slow and one at a time, limits, automatic switch-off, commands to fit and check each joint.
+- ⏳ next: angle wires through the multiplexer (then no jump at switch-on, and stuck joints are noticed), turning speed from the tilt sensor, walk/kick/dance on the ESP32, tests that unlock each other.
+- **Owner's decisions, 2027-01-01:** no separate test of every servo; angle wires in all 13 servos before the legs are built, one first; plastic horns to start with (one held 1 kg at 8 cm), metal before walking without straps, knees first; own servo strip from perfboard; first tests hanging from two straps with the covers off, then on the floor with the straps slightly loose.
+
 1. **13-servo driver** on the ESP32: LEDC PWM has 16 channels (or a PCA9685 over I2C), plus a joint map, direction signs and trims taken from the sim model.
 2. **Servo position feedback ("pot hack"):**
    - solder a wire to each MG996R's internal potentiometer wiper;

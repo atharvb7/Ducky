@@ -26,9 +26,9 @@ The code is the same code the full robot will run; legs (MG996R/MG90S) plug in l
 
 All grounds are joined: ESP32, servos, sensor, VC-02, battery.
 
-## Full robot without a servo board (38-pin ESP32), plan, not in the firmware yet
+## Full robot without a servo board (38-pin ESP32), servos in `duck/` since 2027-01-01, the rest planned
 
-The ESP32 drives all 13 servos itself. Every usable output pin is taken.
+The ESP32 drives all 13 servos itself. Every usable output pin is taken. Which joint is on which pin, and how to set them up: [SETUP_GUIDE.md](SETUP_GUIDE.md).
 
 | Pins | Used for |
 |---|---|

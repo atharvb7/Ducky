@@ -55,5 +55,5 @@ clock wire dead, both dead, crackling), `mpusleep`, `hang`, `timeit`, `vc <hex>`
 
 ## Known limits
 - The program can't fix a bad wire. If the tilt sensor drops out for more than a moment while walking, the duck will fall.
-- When the ESP32 restarts, the servos go straight to the middle. Keep hands clear when plugging in.
-- The walk, kick and dance are not in this program yet, only the head.
+- Head demo (`head/`): when the ESP32 restarts, the servos go straight to the middle. Keep hands clear when plugging in. Full robot (`duck/`): all servos stay off until told.
+- The walk, kick and dance are not in either program yet.
